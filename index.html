@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23111827'/><rect x='6' y='6' width='88' height='88' rx='20' fill='%23D4AF37'/><text x='50' y='68' font-size='56' font-weight='800' text-anchor='middle' fill='%23111827' font-family='sans-serif'>ዕ</text></svg>" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -70,6 +71,7 @@
     html.dark #settings-modal-body,
     html.dark #subview-modal-body,
     html.dark #seller-modal-body,
+    html.dark #auth-modal-card,
     html.dark #confirm-modal-card {
       background-color: #111827 !important;
       color: #F3F4F6 !important;
@@ -348,6 +350,15 @@
 
       <!-- 5. Enhanced Profile Dashboard (v5 Jiji Style) -->
       <div id="view-profile" class="hidden px-3 py-4 space-y-4">
+        <!-- Auth Action Banner (Shown when logged out) -->
+        <div id="profile-auth-banner" class="hidden bg-white rounded-2xl border border-gold-300 p-4 shadow-sm text-center space-y-2.5">
+          <p id="profile-auth-msg" class="text-xs font-bold text-gray-700"></p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-open-login" type="button" class="py-2.5 rounded-xl gold-header-gradient text-gray-900 text-xs font-extrabold shadow-sm"></button>
+            <button id="btn-open-signup" type="button" class="py-2.5 rounded-xl bg-gray-900 text-white text-xs font-extrabold shadow-sm"></button>
+          </div>
+        </div>
+
         <!-- Top User Header Card with Settings Gear -->
         <div class="bg-white rounded-2xl border border-gold-200 p-4 shadow-sm flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
@@ -370,8 +381,8 @@
         <!-- 2-Column Jiji-Style Profile Dashboard Grid (8 Cards) -->
         <div id="profile-dashboard-grid" class="grid grid-cols-2 gap-2.5"></div>
 
-        <!-- Admin Mode Toggle Card -->
-        <div class="bg-white rounded-2xl border border-gray-200 p-3.5 shadow-sm">
+        <!-- Admin Mode Toggle Card (Strictly visible ONLY for mensuralemu123@gmail.com) -->
+        <div id="admin-mode-card" class="hidden bg-white rounded-2xl border border-gray-200 p-3.5 shadow-sm">
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
               <p id="admin-toggle-title" class="text-xs font-extrabold text-gray-900"></p>
@@ -398,8 +409,9 @@
             <span>←</span>
             <span id="modal-back-label"></span>
           </button>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
             <span id="modal-category-pill" class="text-[11px] font-bold text-gold-800 bg-gold-50 border border-gold-200 px-2.5 py-1 rounded-full"></span>
+            <button id="modal-share-btn" type="button" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gold-50 border border-gray-200 flex items-center justify-center text-sm transition-colors" aria-label="Share ad">🔗</button>
             <button id="modal-save-btn" type="button" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-red-50 border border-gray-200 flex items-center justify-center text-base transition-colors" aria-label="Save ad">🤍</button>
           </div>
         </div>
@@ -728,6 +740,33 @@
       </div>
     </div>
 
+    <!-- Real Supabase Auth Modal (Login / Sign Up) -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" role="dialog" aria-modal="true">
+      <div id="auth-modal-card" class="w-full max-w-sm bg-white rounded-2xl p-4 shadow-2xl border border-gold-200 space-y-3.5 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
+          <h2 id="auth-modal-title" class="text-sm font-extrabold text-gray-900"></h2>
+          <button id="close-auth-btn" type="button" class="w-7 h-7 rounded-lg bg-gray-100 text-gray-700 font-bold text-xs flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl">
+          <button type="button" id="tab-auth-login" class="py-1.5 rounded-lg text-xs font-extrabold transition-all"></button>
+          <button type="button" id="tab-auth-signup" class="py-1.5 rounded-lg text-xs font-extrabold transition-all"></button>
+        </div>
+
+        <form id="auth-form" class="space-y-2.5">
+          <div id="auth-signup-fields" class="hidden space-y-2.5">
+            <input id="auth-fullname-input" type="text" class="w-full px-3 py-2 text-xs rounded-xl border border-gray-300 bg-gray-50" />
+            <input id="auth-phone-input" type="tel" class="w-full px-3 py-2 text-xs rounded-xl border border-gray-300 bg-gray-50" />
+            <select id="auth-city-select" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-gray-300 bg-gray-50"></select>
+          </div>
+          <input id="auth-email-input" type="email" required class="w-full px-3 py-2 text-xs rounded-xl border border-gray-300 bg-gray-50" />
+          <input id="auth-password-input" type="password" minlength="6" required class="w-full px-3 py-2 text-xs rounded-xl border border-gray-300 bg-gray-50" />
+          <p id="auth-feedback-msg" class="hidden text-[11px] font-bold px-2.5 py-2 rounded-lg"></p>
+          <button type="submit" id="btn-auth-submit" class="w-full py-2.5 rounded-xl gold-header-gradient text-gray-900 text-xs font-extrabold shadow-sm"></button>
+        </form>
+      </div>
+    </div>
+
     <!-- In-Page Toast Notification -->
     <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm bg-gray-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg text-center transition-opacity"></div>
 
@@ -761,7 +800,7 @@
     </nav>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
